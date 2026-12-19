@@ -1,0 +1,7 @@
+{
+  "_readme": "Optional recorded audio. Put files in this folder and list them here; any slot left null uses the built-in generated sound. See audio/README.md.",
+  "beach": { "music": null, "ambience": null },
+  "pond": { "music": null, "ambience": null },
+  "rainforest": { "music": null, "ambience": null },
+  "sfx": { "skip": [], "plop": [], "slide": [] }
+}

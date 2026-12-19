@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Skipping Stones</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="A calm stone-skipping game. Swipe the stone, watch it skip, breathe.">
+  <meta name="theme-color" content="#1b2340">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Skipping Stones">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="gl" aria-label="Lake view. Swipe up from the stone to throw it."></canvas>
+  <div id="frame" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="halo" aria-hidden="true"></div>
+
+  <div id="hud">
+    <div id="score" aria-live="polite">
+      <div id="skips">0</div>
+      <div class="label">skips</div>
+      <div id="best">Best 0</div>
+    </div>
+    <button id="gear" type="button" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.5 8.8a.5.5 0 0 0 .1.6l2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.3.4.5.4h3.8c.2 0 .5-.2.5-.4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+    </button>
+  </div>
+
+  <div id="hint" hidden>Swipe up from the stone<br><span>Curve your swipe for spin</span></div>
+  <div id="toast" role="status"></div>
+
+  <div id="intro">
+    <h1>Skipping Stones</h1>
+    <p class="sub">Breathe in. Find a flat stone.</p>
+    <button id="begin" type="button">Tap to begin</button>
+  </div>
+
+  <div id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="sheet">
+      <header>
+        <h2 id="settingsTitle">Settings</h2>
+        <button id="closeSettings" type="button" aria-label="Close settings">✕</button>
+      </header>
+
+      <section>
+        <h3>Location</h3>
+        <div id="sceneList" class="scene-list"></div>
+      </section>
+
+      <section>
+        <h3>Sound</h3>
+        <label class="slider"><span>Music</span><input type="range" id="volMusic" min="0" max="1" step="0.01"></label>
+        <label class="slider"><span>Nature sounds</span><input type="range" id="volAmbience" min="0" max="1" step="0.01"></label>
+        <label class="slider"><span>Splashes</span><input type="range" id="volSfx" min="0" max="1" step="0.01"></label>
+        <label class="toggle" id="hapticsRow"><span>Vibration on skips</span><input type="checkbox" id="haptics"></label>
+      </section>
+
+      <section>
+        <h3>Play offline</h3>
+        <p id="offlineStatus" class="note">Checking…</p>
+        <div class="row">
+          <button id="installBtn" type="button" class="primary" hidden>Install app</button>
+          <button id="cacheBtn" type="button">Download for offline</button>
+        </div>
+        <p id="installHelp" class="note" hidden></p>
+      </section>
+
+      <section>
+        <h3>How to throw</h3>
+        <ul class="tips">
+          <li>Press the stone and swipe up toward the water.</li>
+          <li><b>Faster</b> swipe, faster stone.</li>
+          <li><b>Long, sweeping</b> swipe = low, flat throw that skips. A <b>short flick</b> lobs it high, and it plops.</li>
+          <li><b>Curve</b> your swipe (like a <b>(</b> or <b>)</b>) to add spin. Spin keeps the stone steady so it skips longer.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>Scores</h3>
+        <p id="scoreSummary" class="note"></p>
+        <button id="resetBtn" type="button" class="danger">Reset high scores</button>
+      </section>
+
+      <footer class="note">Scores and settings are stored only on this device.</footer>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "skipping-stones",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A calm, offline-capable stone skipping game (PWA).",
+  "type": "module",
+  "scripts": {
+    "vendor": "node tools/build-vendor.mjs",
+    "icons": "node tools/build-icons.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}

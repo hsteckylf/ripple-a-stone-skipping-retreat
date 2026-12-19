@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26306a"/>
+      <stop offset="0.38" stop-color="#b75d7c"/>
+      <stop offset="0.56" stop-color="#ffad66"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e48f6a"/>
+      <stop offset="0.25" stop-color="#4a3a5e"/>
+      <stop offset="1" stop-color="#18203c"/>
+    </linearGradient>
+    <radialGradient id="stone" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#b8b2a8"/>
+      <stop offset="1" stop-color="#6a655e"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="300" cy="286" r="46" fill="#ffd28a"/>
+  <rect y="286" width="512" height="226" fill="url(#sea)"/>
+  <g fill="none" stroke="#ffe3bf" stroke-linecap="round">
+    <ellipse cx="150" cy="342" rx="44" ry="9" stroke-opacity="0.55" stroke-width="5"/>
+    <ellipse cx="232" cy="318" rx="30" ry="6" stroke-opacity="0.5" stroke-width="4"/>
+    <ellipse cx="290" cy="303" rx="18" ry="3.5" stroke-opacity="0.45" stroke-width="3"/>
+    <ellipse cx="150" cy="342" rx="78" ry="16" stroke-opacity="0.22" stroke-width="4"/>
+  </g>
+  <rect x="270" y="290" width="60" height="4" rx="2" fill="#ffe3bf" opacity="0.55"/>
+  <rect x="285" y="300" width="34" height="3" rx="1.5" fill="#ffe3bf" opacity="0.4"/>
+  <ellipse cx="256" cy="430" rx="104" ry="40" fill="url(#stone)"/>
+  <ellipse cx="236" cy="418" rx="54" ry="14" fill="#fff" opacity="0.14"/>
+</svg>
