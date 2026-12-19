@@ -1,4 +1,6 @@
-# Skipping Stones
+# Ripple
+
+*a stone-skipping retreat*
 
 A calm, offline-capable stone-skipping game for phones and desktop browsers.
 Swipe the stone toward the water and watch it skip. It's meant to be a quiet,

@@ -1,4 +1,4 @@
-// Skipping Stones: app bootstrap and game loop.
+// Ripple: app bootstrap and game loop.
 
 import { World } from './world.js';
 import { Stone } from './stone.js';

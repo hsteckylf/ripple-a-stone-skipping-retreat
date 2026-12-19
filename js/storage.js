@@ -1,6 +1,6 @@
 // Local-only persistence (settings + best scores). No server, no accounts.
 
-const KEY = 'skippingStones.v1';
+const KEY = 'ripple.v1';
 
 const DEFAULTS = {
   scene: 'beach',

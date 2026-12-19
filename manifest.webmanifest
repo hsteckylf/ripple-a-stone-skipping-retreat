@@ -1,7 +1,7 @@
 {
-  "name": "Skipping Stones",
-  "short_name": "Skipping Stones",
-  "description": "A calm stone-skipping game. Swipe the stone, watch it skip, breathe.",
+  "name": "Ripple: a stone-skipping retreat",
+  "short_name": "Ripple",
+  "description": "A stone-skipping retreat. Swipe the stone, watch it skip, breathe.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

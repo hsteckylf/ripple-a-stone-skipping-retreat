@@ -102,8 +102,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transition: opacity 1.1s ease; text-align: center; padding: 24px;
 }
 #intro.gone { opacity: 0; pointer-events: none; }
-#intro h1 { font-weight: 300; font-size: clamp(36px, 9vmin, 64px); letter-spacing: 0.04em; margin: 0 0 8px; text-shadow: 0 2px 24px rgba(0,0,0,.4); }
-#intro .sub { color: var(--muted); margin: 0 0 40px; font-size: 17px; }
+#intro h1 { font-weight: 300; font-size: clamp(48px, 13vmin, 84px); letter-spacing: 0.12em; margin: 0 0 4px; text-shadow: 0 2px 24px rgba(0,0,0,.4); }
+#intro .tagline { margin: 0 0 22px; font-size: 18px; font-style: italic; letter-spacing: 0.06em; color: rgba(243, 241, 236, 0.85); text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+#intro .sub { color: var(--muted); margin: 0 0 40px; font-size: 15px; }
 #begin {
   padding: 14px 30px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);

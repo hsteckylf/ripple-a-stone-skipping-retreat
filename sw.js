@@ -1,7 +1,7 @@
 // Service worker: keeps a full offline copy of the game.
 // Bump VERSION whenever any file changes so devices pick up the update.
 const VERSION = 'v1.0.0';
-const CACHE = `skipping-stones-${VERSION}`;
+const CACHE = `ripple-${VERSION}`;
 const ASSETS = [
   './',
   'index.html',
@@ -20,7 +20,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('skipping-stones-') && k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('ripple-') && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });

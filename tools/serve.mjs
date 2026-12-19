@@ -19,4 +19,4 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(body);
   } catch { res.writeHead(404).end('Not found'); }
-}).listen(port, () => console.log(`Skipping Stones at http://localhost:${port}`));
+}).listen(port, () => console.log(`Ripple at http://localhost:${port}`));
