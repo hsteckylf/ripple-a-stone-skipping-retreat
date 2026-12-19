@@ -127,6 +127,8 @@ export class World {
     }
     for (const spec of cfg.land) {
       const geo = landGeometry(spec);
+      const cols = (spec.palette || [spec.color]).map((c) => new THREE.Color(c));
+      const pal = [0, 1, 2].map((i) => cols[i % cols.length]);
       const mk = (reflect) => new THREE.ShaderMaterial({
         uniforms: {
           ...this.skyUniforms,
@@ -134,6 +136,10 @@ export class World {
           uFog: { value: cfg.water.fog },
           uMist: { value: cfg.rain ? 0.35 : 0.1 },
           uReflect: { value: reflect ? 1 : 0 },
+          uPal0: { value: pal[0] },
+          uPal1: { value: pal[1] },
+          uPal2: { value: pal[2] },
+          uTexture: { value: spec.trees ? 1 : 0.4 },
         },
         vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
         transparent: reflect, depthWrite: !reflect, depthTest: !reflect,
@@ -302,49 +308,44 @@ function makeSkyUniforms() {
 function landGeometry(spec) {
   const r = rng(spec.seed);
   const span = spec.to - spec.from;
-  const segs = Math.max(24, Math.round(span * (spec.trees ? 6 : 2)));
-  // Smooth random profile: sum of a few sines with random phases.
+  const arcLen = (span * DEG) * spec.radius; // metres along the shore
+  // Enough segments to resolve individual crowns (~1.5 m apart).
+  const segs = Math.min(2400, Math.max(48, Math.round(spec.trees ? arcLen / 1.5 : span * 3)));
   const phases = [r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28];
-  const palette = (spec.palette || [spec.color]).map((c) => new THREE.Color(c));
-  const base = new THREE.Color(spec.color);
 
-  // Treeline crowns: random bumps of varying width.
+  // Treeline crowns: overlapping rounded bumps of varied width and height,
+  // measured in metres along the shore so they look right at any distance.
   const crowns = [];
   if (spec.trees) {
-    let a = 0;
-    while (a < 1) {
-      const w = (0.004 + r() * 0.01) * (100 / span);
-      crowns.push({ c: a, w, h: 0.55 + r() * 0.45, col: palette[Math.floor(r() * palette.length)] });
-      a += w * (0.6 + r() * 0.5);
+    let m = 0;
+    while (m < arcLen) {
+      const w = 3 + r() * 6;
+      crowns.push({ c: m / arcLen, w: w / arcLen, h: 0.5 + r() * 0.5 });
+      m += w * (0.45 + r() * 0.4);
     }
   }
 
-  const pos = [], col = [], hAttr = [], idx = [];
-  const tmp = new THREE.Color();
+  const pos = [], hAttr = [], idx = [];
+  let ci = 0;
   for (let i = 0; i <= segs; i++) {
     const t = i / segs;
     const ang = (spec.from + span * t) * DEG;
-    const edge = Math.sin(Math.PI * t) ** 0.6; // taper at both ends
+    const edge = Math.pow(Math.sin(Math.PI * t), 0.6); // taper at both ends
     let h = 0.55 + 0.25 * Math.sin(t * 5.1 + phases[0]) + 0.15 * Math.sin(t * 11.3 + phases[1]) * spec.rough
       + 0.08 * Math.sin(t * 23.7 + phases[2]) * spec.rough;
-    tmp.copy(base);
     if (spec.trees) {
-      let best = 0, bestCol = base;
-      for (const c of crowns) {
+      while (ci < crowns.length - 1 && crowns[ci].c + crowns[ci].w < t) ci++;
+      let best = 0;
+      for (let k = Math.max(0, ci - 6); k < Math.min(crowns.length, ci + 8); k++) {
+        const c = crowns[k];
         const d = (t - c.c) / c.w;
-        if (Math.abs(d) < 1.2) {
-          const bump = c.h * Math.sqrt(Math.max(0, 1 - d * d));
-          if (bump > best) { best = bump; bestCol = c.col; }
-        }
+        if (Math.abs(d) < 1) best = Math.max(best, c.h * Math.sqrt(1 - d * d));
       }
-      h = 0.45 + 0.12 * Math.sin(t * 6 + phases[3]) + best * 0.45;
-      tmp.copy(bestCol).lerp(base, 0.25);
+      h = 0.5 + 0.18 * Math.sin(t * 6 + phases[3]) + best * 0.35;
     }
     h = Math.max(0.02, h * edge) * spec.height;
     const x = Math.sin(ang) * spec.radius, z = -Math.cos(ang) * spec.radius;
     pos.push(x, 0, z, x, h, z);
-    const low = tmp.clone().multiplyScalar(0.8);
-    col.push(low.r, low.g, low.b, tmp.r, tmp.g, tmp.b);
     hAttr.push(0, 1);
     if (i < segs) {
       const k = i * 2;
@@ -353,7 +354,6 @@ function landGeometry(spec) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute('aH', new THREE.Float32BufferAttribute(hAttr, 1));
   geo.setIndex(idx);
   return geo;

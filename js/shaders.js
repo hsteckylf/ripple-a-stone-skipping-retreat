@@ -209,13 +209,10 @@ void main() {
 `;
 
 export const LAND_VERT = /* glsl */ `
-attribute vec3 color;
 attribute float aH;
-varying vec3 vColor;
 varying vec3 vWorld;
 varying float vH;
 void main() {
-  vColor = color;
   vH = aH;
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
@@ -223,27 +220,47 @@ void main() {
 }
 `;
 
+// Distant land: colour varies smoothly along the shore in broad patches
+// (groups of trees turning, rock and grass), with a fine foliage texture and
+// darker shading toward the waterline. No per-vertex colours, so no stripes.
 export const LAND_FRAG = /* glsl */ `
 ${SKY_COMMON}
 uniform vec3 uCam;
 uniform float uFog;
 uniform float uMist;
 uniform float uReflect;
-varying vec3 vColor;
+uniform vec3 uPal0;
+uniform vec3 uPal1;
+uniform vec3 uPal2;
+uniform float uTexture;
 varying vec3 vWorld;
 varying float vH;
 void main() {
   vec3 toCam = uCam - vWorld;
   float dist = length(toCam);
   vec3 V = toCam / dist;
+
+  // Arc length along the shore, in metres.
+  float s = atan(vWorld.x, -vWorld.z) * length(vWorld.xz);
+  float y = vWorld.y * (uReflect > 0.5 ? -1.0 : 1.0);
+  float broad = fbm(vec2(s / 38.0, 1.7), 3);
+  float spots = vnoise(vec2(s / 9.0, y / 7.0 + 4.1));
+  vec3 col = mix(uPal0, uPal1, smoothstep(0.35, 0.65, broad));
+  col = mix(col, uPal2, smoothstep(0.6, 0.85, spots) * 0.75);
+  // Foliage / rock texture: soft clumps, not lines.
+  float clump = vnoise(vec2(s / 1.6, y / 1.3)) * 0.6 + vnoise(vec2(s / 0.6, y / 0.5)) * 0.4;
+  col *= 1.0 + (clump - 0.5) * 0.35 * uTexture;
+  // Darker near the waterline, a touch of sky light on top.
+  col *= mix(0.62, 1.0, smoothstep(0.0, 0.85, vH));
+
   float fogF = 1.0 - exp(-dist * uFog * 0.42);
   // Mist pools low, near the water line.
-  fogF = clamp(fogF + uMist * (1.0 - smoothstep(0.0, 0.7, vH)), 0.0, 0.97);
-  vec3 col = mix(vColor, hazeColor(-V), fogF);
+  fogF = clamp(fogF + uMist * (1.0 - smoothstep(0.0, 0.6, vH)), 0.0, 0.97);
+  col = mix(col, hazeColor(-V), fogF);
   float a = 1.0;
   if (uReflect > 0.5) {
-    a = 0.42 * (1.0 - smoothstep(0.2, 1.0, vH));
-    col = mix(col, hazeColor(-V), 0.25);
+    a = 0.38 * (1.0 - smoothstep(0.15, 1.0, vH));
+    col = mix(col, hazeColor(-V), 0.3);
   }
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>

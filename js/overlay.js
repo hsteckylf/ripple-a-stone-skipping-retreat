@@ -49,17 +49,23 @@ export class Overlay {
     }
   }
 
-  /** Move the pinned pieces to match the current camera. */
+  /**
+   * Move the pinned pieces with the current camera. FOLLOW < 1 softens the
+   * motion: under full telephoto zoom, nearby branches would otherwise swell
+   * to fill the view. They still pan and grow with the camera, just less.
+   */
   follow(world) {
     if (!this.pins) return;
+    const FOLLOW = 0.5;
     const cam = world.camera;
     cam.updateMatrixWorld();
-    const zoom = Math.tan((world.baseFov * Math.PI) / 360) / Math.tan((cam.fov * Math.PI) / 360);
+    const zoomFull = Math.tan((world.baseFov * Math.PI) / 360) / Math.tan((cam.fov * Math.PI) / 360);
+    const zoom = 1 + (zoomFull - 1) * FOLLOW;
     const v = this._v || (this._v = new THREE.Vector3());
     for (const p of this.pins) {
       v.copy(p.world).project(cam);
       const sx = ((v.x + 1) / 2) * this.w, sy = ((1 - v.y) / 2) * this.h;
-      const t = `translate(${(sx - p.ax).toFixed(1)}px,${(sy - p.ay).toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+      const t = `translate(${((sx - p.ax) * FOLLOW).toFixed(1)}px,${((sy - p.ay) * FOLLOW).toFixed(1)}px) scale(${zoom.toFixed(4)})`;
       if (t !== p.last) { p.el.style.transform = t; p.last = t; }
     }
   }
@@ -184,6 +190,10 @@ function bladePath(x, y, ang, len, width, curl) {
     + `Q${f1(mx - nx * width)} ${f1(my - ny * width)} ${f1(x)} ${f1(y)}Z`;
 }
 
+// Each piece is drawn as a complete object that continues well past the
+// screen edges (trunks run far down, canopies far up), because the camera can
+// turn and zoom to reveal parts that are off-screen at rest.
+
 // ---------------- Palm (sunset beach) ----------------
 
 function buildPalm(frame) {
@@ -195,43 +205,59 @@ function buildPalm(frame) {
   node('stop', { offset: '0', 'stop-color': '#2a1a2c' }, grad);
   node('stop', { offset: '1', 'stop-color': '#140c18' }, grad);
 
-  // Trunk leaning in from off-screen right.
-  node('path', {
-    d: 'M760 1500 C 660 900, 600 470, 560 120 L 585 115 C 630 470, 700 900, 830 1500 Z',
-    fill: '#1a1018',
-  }, s);
-  const crown = [572, 110];
-  // Fronds radiating from the crown, drooping under their own weight.
+  const crown = [560, 112];
+  // Trunk: leans in from far below-right, tapering toward the crown.
+  const base = [1150, 4200], ctrl = [700, 1200];
+  const left = [], right = [];
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40;
+    const q = qb(base, ctrl, crown, t);
+    const l = Math.hypot(q.tx, q.ty), nx = -q.ty / l, ny = q.tx / l;
+    const w = 34 - 20 * t;
+    left.push([q.x + nx * w / 2, q.y + ny * w / 2]);
+    right.push([q.x - nx * w / 2, q.y - ny * w / 2]);
+  }
+  const pts = [...left, ...right.reverse()];
+  node('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1])).join('') + 'Z', fill: '#1a1018' }, s);
+  // Faint growth rings
+  for (let i = 0; i < 26; i++) {
+    const t = 0.55 + i * 0.017;
+    const q = qb(base, ctrl, crown, t);
+    const l = Math.hypot(q.tx, q.ty), nx = -q.ty / l, ny = q.tx / l, w = (34 - 20 * t) / 2;
+    node('path', { d: `M${f1(q.x + nx * w)} ${f1(q.y + ny * w)}L${f1(q.x - nx * w)} ${f1(q.y - ny * w)}`, stroke: '#2a1c26', 'stroke-width': 1.2 }, s);
+  }
+
+  // Fronds radiating all the way round, arching up and then falling.
+  // a = direction in degrees (0 = right, 90 = up), L = length.
   const fronds = [
-    { ang: 200, len: 470, droop: 170 }, { ang: 168, len: 440, droop: 200 },
-    { ang: 232, len: 380, droop: 120 }, { ang: 140, len: 360, droop: 210 },
-    { ang: 255, len: 300, droop: 70 }, { ang: 115, len: 300, droop: 180 },
-    { ang: 185, len: 330, droop: 230 },
+    { a: 192, L: 470 }, { a: 165, L: 440 }, { a: 218, L: 360 }, { a: 140, L: 380 },
+    { a: 115, L: 300 }, { a: 88, L: 250 }, { a: 62, L: 300 }, { a: 35, L: 370 },
+    { a: 8, L: 420 }, { a: -22, L: 340 }, { a: 248, L: 260 }, { a: 178, L: 330 },
   ];
-  fronds.forEach((f, i) => {
+  fronds.forEach((f) => {
     const g = swayGroup(s, crown[0], crown[1], 6 + r() * 4, 1.2 + r() * 1.5, r() * 6);
-    const a = (f.ang * Math.PI) / 180;
+    const ar = (f.a * Math.PI) / 180;
+    const dx = Math.cos(ar), up = Math.sin(ar);
+    const lift = Math.max(0, up); // upward fronds rise higher before falling
     const p0 = crown;
-    const p2 = [crown[0] + Math.cos(a) * f.len, crown[1] - Math.sin(a) * f.len * 0.35 + f.droop];
-    const p1 = [crown[0] + Math.cos(a) * f.len * 0.55, crown[1] - Math.sin(a) * f.len * 0.4 - 40];
+    const p1 = [crown[0] + dx * f.L * 0.5, crown[1] - f.L * (0.16 + 0.45 * lift)];
+    const p2 = [crown[0] + dx * f.L * (0.95 - 0.35 * lift), crown[1] + f.L * (0.42 - 0.25 * lift - 0.25 * Math.min(0, up))];
     let d = '';
-    const steps = 52;
-    const tEnd = 0.9;
+    const steps = 46, tEnd = 0.93;
     for (let k = 3; k <= steps; k++) {
       const t = (k / steps) * tEnd;
       const q = qb(p0, p1, p2, t);
       const tl = Math.hypot(q.tx, q.ty) || 1;
       const tx = q.tx / tl, ty = q.ty / tl;
-      const L = 125 * Math.pow(Math.sin(Math.PI * Math.min(0.97, t * 1.05)), 0.5) * (1 - 0.4 * t) + 6;
+      const L = (0.24 * f.L) * Math.pow(Math.sin(Math.PI * Math.min(0.97, t * 1.05)), 0.55) * (1 - 0.35 * t) + 6;
       for (const side of [-1, 1]) {
-        // Leaflets leave the rib at ~55° and then hang toward the ground.
+        // Leaflets leave the rib, then hang with gravity.
         const nx = -ty * side, ny = tx * side;
-        const spread = 0.85 * (1 - 0.6 * t * t); // leaflets fold in toward the tip
-        let dx = tx * 0.6 + nx * spread, dy = ty * 0.6 + ny * spread + 0.9;
-        const dl = Math.hypot(dx, dy);
-        dx /= dl; dy /= dl;
-        const la = Math.atan2(dy, dx);
-        d += bladePath(q.x, q.y, la, L * (0.85 + r() * 0.3), 6 + 4 * (1 - t), side * 5);
+        const spread = 0.8 * (1 - 0.6 * t * t);
+        let lx = tx * 0.55 + nx * spread, ly = ty * 0.55 + ny * spread + 1.15;
+        const ll = Math.hypot(lx, ly);
+        lx /= ll; ly /= ll;
+        d += bladePath(q.x, q.y, Math.atan2(ly, lx), L * (0.85 + r() * 0.3), 5 + 4 * (1 - t), side * 5);
       }
     }
     node('path', { d, fill: 'url(#palmG)' }, g);
@@ -241,14 +267,13 @@ function buildPalm(frame) {
       rib += (k ? 'L' : 'M') + f1(q.x) + ' ' + f1(q.y);
     }
     node('path', { d: rib, stroke: '#140c18', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, g);
-    if (i === 0) g.classList.add('lead');
   });
-  // Coconuts
-  for (const [x, y] of [[560, 132], [580, 138], [568, 146]]) node('circle', { cx: x, cy: y, r: 13, fill: '#1c111a' }, s);
+  // Coconuts tucked under the crown
+  for (const [x, y] of [[548, 128], [570, 132], [558, 142]]) node('circle', { cx: x, cy: y, r: 12, fill: '#1c111a' }, s);
   frame.appendChild(s);
 }
 
-// ---------------- Autumn branches (pond) ----------------
+// ---------------- Autumn trees (pond) ----------------
 
 const AUTUMN = ['#b8432a', '#d06a2c', '#e39a34', '#e8c04a', '#9c3a24', '#c7802f', '#8a5a2a', '#d8b04a'];
 
@@ -290,15 +315,15 @@ function branch(s, r, start, angle, length, width, depth, leaves) {
     for (let k = 0; k < kids; k++) {
       const t = 0.35 + r() * 0.6;
       const q = qb(start, mid, end, t);
-      branch(s, r, [q.x, q.y], angle + (r() - 0.5) * 1.4 + 0.25, length * (0.45 + r() * 0.25), width * 0.6, depth - 1, leaves);
+      branch(s, r, [q.x, q.y], angle + (r() - 0.5) * 1.4 + 0.15, length * (0.45 + r() * 0.25), width * 0.6, depth - 1, leaves);
     }
   }
   // Leaves cluster around the outer twigs.
   if (depth <= 1) {
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 8; k++) {
       const t = 0.3 + r() * 0.75;
       const q = qb(start, mid, end, Math.min(t, 1));
-      leaves.push({ x: q.x + (r() - 0.5) * 40, y: q.y + 10 + r() * 30, size: 15 + r() * 14, rot: r() * 6.28 });
+      leaves.push({ x: q.x + (r() - 0.5) * 44, y: q.y + 8 + r() * 30, size: 14 + r() * 13, rot: r() * 6.28 });
     }
   }
 }
@@ -308,12 +333,28 @@ function buildAutumn(frame) {
   for (const side of ['tl', 'tr']) {
     const W = 560, H = 460;
     const s = svg('corner ' + side + ' autumn', W, H);
-    const g = swayGroup(s, side === 'tl' ? 0 : W, 0, 8 + r() * 3, 0.8, r() * 5);
+    const flip = side === 'tr';
+    const X = (x) => (flip ? W - x : x); // mirror for the right-hand tree
+    // Trunk just off the screen edge, running far up and down.
+    const tx = -240;
+    node('path', {
+      d: `M${f1(X(tx - 46))} -2200 C ${f1(X(tx - 30))} 0, ${f1(X(tx - 70))} 900, ${f1(X(tx - 60))} 3800`
+        + ` L ${f1(X(tx + 40))} 3800 C ${f1(X(tx + 20))} 900, ${f1(X(tx + 45))} 0, ${f1(X(tx + 24))} -2200 Z`,
+      fill: '#2f231e',
+    }, s);
+    const g = swayGroup(s, X(tx), 0, 8 + r() * 3, 0.8, r() * 5);
     const leaves = [];
-    const start = side === 'tl' ? [-160, -10] : [W + 160, 0];
-    const ang = side === 'tl' ? 0.35 : Math.PI - 0.35;
-    branch(g, r, start, ang, 470, 18, 2, leaves);
-    // Back to front with a little sway per cluster
+    // Branches leave the trunk at several heights; the upper ones fill the
+    // canopy above the screen for when the camera looks up.
+    const limbs = [
+      { y: 30, a: 0.3, L: 560, w: 19 }, { y: -130, a: 0.12, L: 600, w: 19 },
+      { y: -310, a: -0.04, L: 560, w: 18 }, { y: -490, a: -0.18, L: 500, w: 17 },
+      { y: 200, a: 0.5, L: 400, w: 15 },
+    ];
+    for (const l of limbs) {
+      const ang = flip ? Math.PI - l.a : l.a;
+      branch(g, r, [X(tx + 10), l.y], ang, l.L, l.w, 2, leaves);
+    }
     leaves.forEach((l, i) => {
       const lg = i % 4 === 0 ? swayGroup(g, l.x, l.y - l.size, 3 + r() * 3, 6, r() * 4) : g;
       node('path', { d: maplePath(l.x, l.y, l.size, l.rot), fill: AUTUMN[Math.floor(r() * AUTUMN.length)], opacity: 0.95 }, lg);
@@ -347,45 +388,61 @@ function tropicalLeaf(parent, r, base, ang, len, width, color) {
     d: `M${f1(base[0])} ${f1(base[1])}Q${f1(ctrl[0])} ${f1(ctrl[1])} ${f1(tip[0])} ${f1(tip[1])}`,
     stroke: 'rgba(170,200,160,0.22)', 'stroke-width': 2, fill: 'none',
   }, parent);
-  // Side veins
   for (let i = 2; i < steps - 1; i += 2) {
     const q = qb(base, ctrl, tip, i / steps);
     const p = left[i];
     node('path', { d: `M${f1(q.x)} ${f1(q.y)}L${f1(p[0])} ${f1(p[1])}`, stroke: 'rgba(170,200,160,0.12)', 'stroke-width': 1 }, parent);
   }
-  // Rain sheen
   node('path', { d, fill: 'url(#wet)', opacity: 0.5 }, parent);
 }
 
 function buildJungle(frame) {
   const r = rng(5);
-  const pieces = [
-    { side: 'tl', W: 520, H: 520, base: [-140, -160], angs: [0.62, 0.95, 1.2, 0.35] },
-    { side: 'tr', W: 520, H: 520, base: [660, -160], angs: [2.52, 2.2, 1.94, 2.8] },
-  ];
-  for (const p of pieces) {
-    const s = svg('corner ' + p.side + ' jungle', p.W, p.H);
+  for (const side of ['tl', 'tr']) {
+    const W = 520, H = 520;
+    const s = svg('corner ' + side + ' jungle', W, H);
+    const flip = side === 'tr';
+    const X = (x) => (flip ? W - x : x);
     const defs = node('defs', {}, s);
     const wet = node('linearGradient', { id: 'wet', x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
     node('stop', { offset: '0', 'stop-color': '#cfe3d4', 'stop-opacity': '0.25' }, wet);
     node('stop', { offset: '0.5', 'stop-color': '#cfe3d4', 'stop-opacity': '0' }, wet);
-    p.angs.forEach((a, i) => {
-      const g = swayGroup(s, p.base[0], p.base[1], 5 + r() * 4, 1.5 + r(), r() * 5);
-      const len = 540 * (0.75 + r() * 0.35);
-      tropicalLeaf(g, r, p.base, a, len, len * (0.16 + r() * 0.06), GREENS[(i + Math.floor(r() * 3)) % GREENS.length]);
+
+    // Overhanging canopy: a dense mass above the screen with a soft, leafy
+    // lower edge, ending in a rounded lobe toward the middle of the view.
+    const edgeY = -150, reach = 470;
+    let canopy = `M${f1(X(-2400))} -2400 L${f1(X(-2400))} ${edgeY}`;
+    for (let x = -2400; x < reach; x += 36 + r() * 30) {
+      const y = edgeY + (x > reach - 160 ? -(x - (reach - 160)) * 0.9 : 0) + r() * 26;
+      canopy += ` Q${f1(X(x + 20))} ${f1(y + 46)} ${f1(X(x + 50))} ${f1(y)}`;
+    }
+    canopy += ` L${f1(X(reach + 40))} -2400 Z`;
+    node('path', { d: canopy, fill: '#16291b' }, s);
+    // The limb the big leaves hang from.
+    node('path', {
+      d: `M${f1(X(-2400))} ${edgeY + 20} C ${f1(X(0))} ${edgeY + 10}, ${f1(X(220))} ${edgeY + 40}, ${f1(X(reach - 60))} ${edgeY - 30}`,
+      stroke: '#2a2a1e', 'stroke-width': 26, fill: 'none', 'stroke-linecap': 'round',
+    }, s);
+
+    const angs = flip ? [2.52, 2.2, 1.94, 2.8] : [0.62, 0.95, 1.2, 0.35];
+    const bases = [X(-60), X(70), X(170), X(-180)];
+    angs.forEach((a, i) => {
+      const base = [bases[i], edgeY + 22];
+      const g = swayGroup(s, base[0], base[1], 5 + r() * 4, 1.5 + r(), r() * 5);
+      const len = 460 * (0.75 + r() * 0.35);
+      tropicalLeaf(g, r, base, a, len, len * (0.16 + r() * 0.06), GREENS[(i + Math.floor(r() * 3)) % GREENS.length]);
     });
-    {
-      // Hanging vines with small leaves
-      for (let v = 0; v < 2; v++) {
-        const x = p.side === 'tl' ? 120 + r() * 220 : p.W - 120 - r() * 220;
-        const len = 220 + r() * 200;
-        const g = swayGroup(s, x, 0, 6 + r() * 3, 2.5, r() * 5);
-        node('path', { d: `M${f1(x)} -600L${f1(x)} 0Q${f1(x + 25)} ${f1(len / 2)} ${f1(x - 5)} ${f1(len)}`, stroke: '#233a25', 'stroke-width': 3, fill: 'none' }, g);
-        for (let k = 1; k < 9; k++) {
-          const q = qb([x, 0], [x + 25, len / 2], [x - 5, len], k / 9);
-          const side = k % 2 ? 1 : -1;
-          node('path', { d: bladePath(q.x, q.y, Math.PI / 2 + side * 1.0, 22, 7, side * 3), fill: GREENS[k % GREENS.length] }, g);
-        }
+    // Vines hanging from the limb
+    for (let v = 0; v < 2; v++) {
+      const x = X(150 + r() * 220);
+      const len = 260 + r() * 200;
+      const top = edgeY + 20;
+      const g = swayGroup(s, x, top, 6 + r() * 3, 2.5, r() * 5);
+      node('path', { d: `M${f1(x)} ${top}Q${f1(x + 25)} ${f1(top + len / 2)} ${f1(x - 5)} ${f1(top + len)}`, stroke: '#233a25', 'stroke-width': 3, fill: 'none' }, g);
+      for (let k = 1; k < 9; k++) {
+        const q = qb([x, top], [x + 25, top + len / 2], [x - 5, top + len], k / 9);
+        const sd = k % 2 ? 1 : -1;
+        node('path', { d: bladePath(q.x, q.y, Math.PI / 2 + sd * 1.0, 22, 7, sd * 3), fill: GREENS[k % GREENS.length] }, g);
       }
     }
     frame.appendChild(s);
