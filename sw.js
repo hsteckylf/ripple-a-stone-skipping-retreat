@@ -1,6 +1,6 @@
 // Service worker: keeps a full offline copy of the game.
 // Bump VERSION whenever any file changes so devices pick up the update.
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.3.0';
 const CACHE = `ripple-${VERSION}`;
 const ASSETS = [
   './',
@@ -61,7 +61,8 @@ async function listAll() {
   // Include any recorded audio listed in the audio manifest.
   try {
     const m = await (await fetch('audio/manifest.json', { cache: 'no-cache' })).json();
-    const add = (v) => { if (typeof v === 'string' && v) files.push(v); else if (Array.isArray(v)) v.forEach(add); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { if (!k.startsWith('_')) add(x); }); };
+    const ok = (p) => /^audio\/[A-Za-z0-9_\-][A-Za-z0-9_\-./]*\.(mp3|m4a|aac|ogg|oga|wav)$/i.test(p) && !p.includes('..');
+    const add = (v) => { if (typeof v === 'string' && ok(v)) files.push(v); else if (Array.isArray(v)) v.forEach(add); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { if (!k.startsWith('_')) add(x); }); };
     add(m);
   } catch { /* offline: use what we have */ }
   return [...new Set(files)];

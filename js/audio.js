@@ -5,6 +5,10 @@
 // audio/manifest.json (see audio/README.md). A recorded file, when present,
 // is used instead of the generated version for that slot.
 
+/** Recorded audio may only come from this app's own audio/ folder. */
+export const isSafeAudioPath = (p) =>
+  typeof p === 'string' && /^audio\/[A-Za-z0-9_\-][A-Za-z0-9_\-./]*\.(mp3|m4a|aac|ogg|oga|wav)$/i.test(p) && !p.includes('..');
+
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -92,7 +96,7 @@ export class AudioEngine {
   }
 
   async loadFile(url) {
-    if (!url) return null;
+    if (!isSafeAudioPath(url)) { if (url) console.warn('Ignoring audio path outside audio/:', url); return null; }
     if (this.buffers[url]) return this.buffers[url];
     try {
       const res = await fetch(url);

@@ -140,15 +140,20 @@ export class UI {
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', (e) => {
+        // Only trust messages from this app's own service worker (other sites
+        // on the same github.io origin could otherwise post to this page).
+        const own = navigator.serviceWorker.controller;
+        if (e.source && own && e.source !== own && !e.source.scriptURL?.startsWith(new URL('sw.js', location.href).href)) return;
         const m = e.data || {};
+        const num = (v) => (Number.isFinite(v) ? v : 0);
         if (m.type === 'progress') {
-          $('cacheBtn').textContent = `Downloading… ${m.done}/${m.total}`;
+          $('cacheBtn').textContent = `Downloading… ${num(m.done)}/${num(m.total)}`;
         } else if (m.type === 'cached') {
           $('cacheBtn').textContent = m.ok ? 'Downloaded ✓' : 'Try again';
           $('cacheBtn').disabled = false;
           this.refreshOffline();
         } else if (m.type === 'status') {
-          this.swStatus = m;
+          this.swStatus = { cached: num(m.cached), total: num(m.total), version: String(m.version || '').slice(0, 20) };
           this.renderOffline();
         }
       });
@@ -173,11 +178,11 @@ export class UI {
 
     let text;
     if (!('serviceWorker' in navigator)) text = 'This browser can’t save the game for offline play.';
-    else if (s && s.cached >= s.total) text = `Ready to play offline ✓ <span style="opacity:.6">(${s.version})</span>`;
+    else if (s && s.cached >= s.total) text = `Ready to play offline ✓ (${s.version})`;
     else if (s) text = `Saving for offline… ${s.cached}/${s.total} files`;
     else text = 'Preparing offline copy…';
     if (standalone) text = 'Installed on this device. ' + text;
-    status.innerHTML = text;
+    status.textContent = text; // plain text: never parse data as HTML
 
     install.hidden = !this.deferredPrompt || standalone;
     help.hidden = true;
