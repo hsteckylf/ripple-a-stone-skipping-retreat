@@ -1,43 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2a3566"/>
-      <stop offset="1" stop-color="#151b33"/>
-    </linearGradient>
-    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8fd3d6"/>
-      <stop offset="0.55" stop-color="#4fa3b4"/>
-      <stop offset="1" stop-color="#2f7790"/>
-    </linearGradient>
-    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2d6f86"/>
-      <stop offset="1" stop-color="#1c4a62"/>
-    </linearGradient>
-    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#215a74"/>
-      <stop offset="1" stop-color="#143a52"/>
-    </linearGradient>
-    <!-- isometric top face of the water block -->
-    <clipPath id="face"><path d="M256 132 L446 242 L256 352 L66 242 Z"/></clipPath>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <!-- block sides -->
-  <path d="M66 242 L256 352 L256 410 L66 300 Z" fill="url(#left)"/>
-  <path d="M256 352 L446 242 L446 300 L256 410 Z" fill="url(#right)"/>
-  <!-- water surface -->
-  <path d="M256 132 L446 242 L256 352 L66 242 Z" fill="url(#top)"/>
-  <g clip-path="url(#face)">
-    <!-- soft sky sheen -->
-    <path d="M256 132 L446 242 L410 263 L220 153 Z" fill="#ffffff" opacity="0.10"/>
-    <!-- ripple rings (isometric circles: ry = rx * 0.577), centred upper-left -->
-    <g fill="none" stroke="#ffffff" stroke-linecap="round" transform="translate(196 214)">
-      <ellipse rx="14" ry="8.1" stroke-width="5" opacity="0.95"/>
-      <ellipse rx="38" ry="21.9" stroke-width="4.5" opacity="0.7"/>
-      <ellipse rx="66" ry="38.1" stroke-width="4" opacity="0.45"/>
-      <ellipse rx="98" ry="56.5" stroke-width="3.5" opacity="0.22"/>
-    </g>
-  </g>
-  <!-- top edge highlight -->
-  <path d="M66 242 L256 132 L446 242" fill="none" stroke="#c9f0ee" stroke-width="3" stroke-linejoin="round" opacity="0.55"/>
-  <path d="M66 242 L256 352 L446 242" fill="none" stroke="#bfe9ea" stroke-width="2" stroke-linejoin="round" opacity="0.3"/>
+  <!-- Ripple app icon: isometric line-art ripples on open water.
+       Big ripple (bottom right) = the last skip; small ripple (top left) = the next one starting. -->
+  <defs><linearGradient id="water" x1="0" y1="0" x2="0.35" y2="1">
+    <stop offset="0" stop-color="#3f97ac"/><stop offset="1" stop-color="#14355a"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#water)"/>
+  <path fill="#eef8f6" fill-opacity="1" fill-rule="evenodd" d="M267.9 347.0a54.1 35.5 0 1 0 108.2 0a54.1 35.5 0 1 0 -108.2 0ZM276.9 342.0a45.1 26.5 0 1 0 90.2 0a45.1 26.5 0 1 0 -90.2 0Z"/><path fill="#eef8f6" fill-opacity="0.78" fill-rule="evenodd" d="M215.0 346.2a107.0 65.4 0 1 0 213.9 0a107.0 65.4 0 1 0 -213.9 0ZM222.8 342.0a99.2 57.7 0 1 0 198.4 0a99.2 57.7 0 1 0 -198.4 0Z"/><path fill="#eef8f6" fill-opacity="0.55" fill-rule="evenodd" d="M154.2 345.5a167.8 100.0 0 1 0 335.7 0a167.8 100.0 0 1 0 -335.7 0ZM160.7 342.0a161.3 93.5 0 1 0 322.7 0a161.3 93.5 0 1 0 -322.7 0Z"/><path fill="#eef8f6" fill-opacity="0.32" fill-rule="evenodd" d="M85.3 344.8a236.7 139.1 0 1 0 473.4 0a236.7 139.1 0 1 0 -473.4 0ZM90.5 342.0a231.5 133.9 0 1 0 462.9 0a231.5 133.9 0 1 0 -462.9 0Z"/><path fill="#eef8f6" fill-opacity="1" fill-rule="evenodd" d="M128.1 158.5a17.9 13.0 0 1 0 35.9 0a17.9 13.0 0 1 0 -35.9 0ZM133.6 156.0a12.4 7.5 0 1 0 24.9 0a12.4 7.5 0 1 0 -24.9 0Z"/><path fill="#eef8f6" fill-opacity="0.45" fill-rule="evenodd" d="M112.8 157.5a33.1 20.8 0 1 0 66.3 0a33.1 20.8 0 1 0 -66.3 0ZM116.3 156.0a29.6 17.3 0 1 0 59.3 0a29.6 17.3 0 1 0 -59.3 0Z"/>
 </svg>
