@@ -38,7 +38,7 @@ let lastSkips = 0;
 const ui = new UI({
   onScene: (id, scoresOnly) => {
     if (!scoresOnly) setScene(id);
-    ui.setBest(store.best(sceneId));
+    ui.setBest(store.best());
   },
   onVolume: (key, v) => audio.setVolume({ musicVolume: 'music', ambienceVolume: 'ambience', sfxVolume: 'sfx' }[key], v),
 });
@@ -48,8 +48,9 @@ function setScene(id) {
   const cfg = SCENES[id];
   world.setScene(cfg);
   overlay.setScene(cfg);
+  overlay.anchor(world);
   audio.setScene(id);
-  ui.setBest(store.best(id));
+  ui.setBest(store.best());
   document.querySelector('meta[name=theme-color]').content = cfg.sky.zenith;
 }
 
@@ -67,6 +68,7 @@ function safeBottom() {
 function layout() {
   world.resize();
   overlay.resize();
+  overlay.anchor(world);
   const w = window.innerWidth, h = window.innerHeight;
   const px = clamp(Math.min(w, h) * 0.2, 64, 110);
   // Rock sits ~2cm above the bottom edge (plus any home-indicator inset).
@@ -118,6 +120,7 @@ function throwStone(params) {
   hintEl.hidden = true;
   lastSkips = 0;
   ui.setSkips(0);
+  ui.setDistance(0);
   stone.pos.copy(stone.mesh.position);
   stone.throw(params);
   world.follow = stone.pos;
@@ -153,14 +156,18 @@ stone.on('sink', (e) => {
 stone.on('end', (e) => {
   phase = 'settling';
   settleTimer = 1.3;
-  const isBest = store.submit(sceneId, e.skips);
-  ui.setBest(store.best(sceneId));
   const metres = Math.round(e.distance);
-  if (isBest && e.skips > 0) {
-    ui.toast(`New best · <b>${e.skips}</b> ${e.skips === 1 ? 'skip' : 'skips'} · ${metres} m`, 3200);
+  ui.setDistance(metres);
+  const rec = store.submit(e.skips, metres);
+  ui.setBest(store.best());
+  const sk = `${e.skips} ${e.skips === 1 ? 'skip' : 'skips'}`;
+  const skHtml = rec.skips ? `<b>${sk}</b>` : sk;
+  const mHtml = rec.distance ? `<b>${metres} m</b>` : `${metres} m`;
+  if (rec.skips || rec.distance) {
+    ui.toast(`New best · ${skHtml} · ${mHtml}`, 3200);
     audio.chime();
-  } else if (e.skips > 0) {
-    ui.toast(`${e.skips} ${e.skips === 1 ? 'skip' : 'skips'} · ${metres} m`, 2200);
+  } else {
+    ui.toast(`${sk} · ${metres} m`, 2200);
   }
 });
 
@@ -198,8 +205,10 @@ function frame(now) {
   }
 
   stone.update(dt);
+  if (phase === 'flying') ui.setDistance(Math.round(stone.distance));
   world.update(dt);
   overlay.update(dt);
+  overlay.follow(world);
   world.render();
   requestAnimationFrame(frame);
 }

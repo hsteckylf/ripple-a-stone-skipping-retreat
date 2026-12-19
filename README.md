@@ -19,7 +19,7 @@ focusing thing to do when you need a moment.
   - Install and offline download
   - Reset high scores
 
-Each location keeps its own best score. Scores and settings stay on the device (`localStorage`).
+The HUD shows skips and distance for the current throw. Two records are kept, best skips and best distance, shared across all locations. Plops count toward distance. Scores and settings stay on the device (`localStorage`).
 
 ## Run locally
 
@@ -58,7 +58,7 @@ Installing as an app and playing offline both need HTTPS, which GitHub Pages pro
 | `js/world.js` | Three.js scene: camera follow/zoom, sky, water, distant land, ripples, splashes |
 | `js/shaders.js` | GLSL for the sky (clouds, sun), water (reflection, glitter, impact and rain ripples) and land |
 | `js/scenes.js` | **Per-location config**: colors, light, land, overlay, rain, leaves, audio |
-| `js/overlay.js` | Procedural SVG framing (palm, autumn branches, jungle leaves) and 2D rain and falling leaves |
+| `js/overlay.js` | Procedural SVG framing (palm, autumn branches, jungle leaves) pinned to world directions so it pans and zooms with the camera, plus 2D rain and falling leaves |
 | `js/audio.js` | Web Audio: generative music, ambience, splash effects and recorded-audio slots |
 | `js/ui.js` | HUD, settings sheet, install and offline status |
 | `js/storage.js` | Local settings and best scores |

@@ -1,8 +1,11 @@
 // Foreground framing (palm, autumn branches, jungle leaves) drawn as
 // procedurally generated SVG, plus a 2D canvas for rain streaks and falling
-// leaves. Kept out of the 3D scene so it stays crisp and cheap.
+// leaves. The SVG stays crisp, but each piece is pinned to a direction in the
+// world: when the camera turns and zooms to follow the stone, the pieces pan
+// and grow with the view (and slide out of frame), like real nearby branches.
 
 import { rng } from './util.js';
+import * as THREE from '../vendor/three.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const f1 = (n) => n.toFixed(1);
@@ -27,6 +30,38 @@ export class Overlay {
     this.rain = [];
     this.leaves = [];
     if (cfg.rain) for (let i = 0; i < 160; i++) this.rain.push(this.newDrop(true));
+  }
+
+  /**
+   * Record where each piece sits in the world. Call after the scene or the
+   * viewport changes, while the camera is at rest.
+   */
+  anchor(world) {
+    this.pins = [];
+    for (const el of this.frame.querySelectorAll('.frame-piece')) {
+      el.style.transform = '';
+      const r = el.getBoundingClientRect();
+      const right = el.classList.contains('tr') || el.classList.contains('br');
+      const bottom = el.classList.contains('bl') || el.classList.contains('br');
+      const ax = right ? r.right : r.left, ay = bottom ? r.bottom : r.top;
+      el.style.transformOrigin = `${right ? '100%' : '0'} ${bottom ? '100%' : '0'}`;
+      this.pins.push({ el, ax, ay, world: world.restScreenToWorld(ax, ay, 10, new THREE.Vector3()), last: '' });
+    }
+  }
+
+  /** Move the pinned pieces to match the current camera. */
+  follow(world) {
+    if (!this.pins) return;
+    const cam = world.camera;
+    cam.updateMatrixWorld();
+    const zoom = Math.tan((world.baseFov * Math.PI) / 360) / Math.tan((cam.fov * Math.PI) / 360);
+    const v = this._v || (this._v = new THREE.Vector3());
+    for (const p of this.pins) {
+      v.copy(p.world).project(cam);
+      const sx = ((v.x + 1) / 2) * this.w, sy = ((1 - v.y) / 2) * this.h;
+      const t = `translate(${(sx - p.ax).toFixed(1)}px,${(sy - p.ay).toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+      if (t !== p.last) { p.el.style.transform = t; p.last = t; }
+    }
   }
 
   resize() {
@@ -162,7 +197,7 @@ function buildPalm(frame) {
 
   // Trunk leaning in from off-screen right.
   node('path', {
-    d: 'M640 640 C 600 470, 585 300, 560 120 L 585 115 C 615 300, 640 470, 690 640 Z',
+    d: 'M760 1500 C 660 900, 600 470, 560 120 L 585 115 C 630 470, 700 900, 830 1500 Z',
     fill: '#1a1018',
   }, s);
   const crown = [572, 110];
@@ -275,32 +310,14 @@ function buildAutumn(frame) {
     const s = svg('corner ' + side + ' autumn', W, H);
     const g = swayGroup(s, side === 'tl' ? 0 : W, 0, 8 + r() * 3, 0.8, r() * 5);
     const leaves = [];
-    const start = side === 'tl' ? [-20, 30] : [W + 20, 40];
+    const start = side === 'tl' ? [-160, -10] : [W + 160, 0];
     const ang = side === 'tl' ? 0.35 : Math.PI - 0.35;
-    branch(g, r, start, ang, 330, 16, 2, leaves);
+    branch(g, r, start, ang, 470, 18, 2, leaves);
     // Back to front with a little sway per cluster
     leaves.forEach((l, i) => {
       const lg = i % 4 === 0 ? swayGroup(g, l.x, l.y - l.size, 3 + r() * 3, 6, r() * 4) : g;
       node('path', { d: maplePath(l.x, l.y, l.size, l.rot), fill: AUTUMN[Math.floor(r() * AUTUMN.length)], opacity: 0.95 }, lg);
     });
-    frame.appendChild(s);
-  }
-  // Low bank bushes in the bottom corners, leaving the center clear for the rock.
-  for (const side of ['bl', 'br']) {
-    const W = 420, H = 240;
-    const s = svg('corner ' + side + ' autumn bank', W, H);
-    for (let i = 0; i < 26; i++) {
-      const x = side === 'bl' ? r() * W * 0.75 : W - r() * W * 0.75;
-      const edge = side === 'bl' ? 1 - x / W : x / W;
-      const y = H - r() * H * 0.75 * edge;
-      node('path', { d: bladePath(x, H + 5, -Math.PI / 2 + (r() - 0.5) * 0.5, (H - y) + 30, 4, (r() - 0.5) * 20), fill: '#5a5232' }, s);
-    }
-    for (let i = 0; i < 34; i++) {
-      const x = side === 'bl' ? r() * W * 0.7 : W - r() * W * 0.7;
-      const edge = side === 'bl' ? 1 - x / W : x / W;
-      const y = H - r() * H * 0.55 * edge;
-      node('path', { d: maplePath(x, y, 12 + r() * 12, r() * 6.28), fill: AUTUMN[Math.floor(r() * AUTUMN.length)], opacity: 0.9 }, s);
-    }
     frame.appendChild(s);
   }
 }
@@ -343,10 +360,8 @@ function tropicalLeaf(parent, r, base, ang, len, width, color) {
 function buildJungle(frame) {
   const r = rng(5);
   const pieces = [
-    { side: 'tl', W: 520, H: 520, base: [-30, -30], angs: [0.5, 0.95, 1.3, 0.2] },
-    { side: 'tr', W: 520, H: 520, base: [550, -30], angs: [2.6, 2.2, 1.85, 2.95] },
-    { side: 'bl', W: 460, H: 380, base: [-40, 420], angs: [-0.4, -0.9, -0.1, -1.25] },
-    { side: 'br', W: 460, H: 380, base: [500, 420], angs: [3.55, 4.05, 3.25, 4.4] },
+    { side: 'tl', W: 520, H: 520, base: [-140, -160], angs: [0.62, 0.95, 1.2, 0.35] },
+    { side: 'tr', W: 520, H: 520, base: [660, -160], angs: [2.52, 2.2, 1.94, 2.8] },
   ];
   for (const p of pieces) {
     const s = svg('corner ' + p.side + ' jungle', p.W, p.H);
@@ -356,16 +371,16 @@ function buildJungle(frame) {
     node('stop', { offset: '0.5', 'stop-color': '#cfe3d4', 'stop-opacity': '0' }, wet);
     p.angs.forEach((a, i) => {
       const g = swayGroup(s, p.base[0], p.base[1], 5 + r() * 4, 1.5 + r(), r() * 5);
-      const len = (p.side[0] === 'b' ? 260 : 380) * (0.75 + r() * 0.35);
+      const len = 540 * (0.75 + r() * 0.35);
       tropicalLeaf(g, r, p.base, a, len, len * (0.16 + r() * 0.06), GREENS[(i + Math.floor(r() * 3)) % GREENS.length]);
     });
-    if (p.side[0] === 't') {
+    {
       // Hanging vines with small leaves
       for (let v = 0; v < 2; v++) {
         const x = p.side === 'tl' ? 120 + r() * 220 : p.W - 120 - r() * 220;
         const len = 220 + r() * 200;
         const g = swayGroup(s, x, 0, 6 + r() * 3, 2.5, r() * 5);
-        node('path', { d: `M${f1(x)} 0Q${f1(x + 25)} ${f1(len / 2)} ${f1(x - 5)} ${f1(len)}`, stroke: '#233a25', 'stroke-width': 3, fill: 'none' }, g);
+        node('path', { d: `M${f1(x)} -600L${f1(x)} 0Q${f1(x + 25)} ${f1(len / 2)} ${f1(x - 5)} ${f1(len)}`, stroke: '#233a25', 'stroke-width': 3, fill: 'none' }, g);
         for (let k = 1; k < 9; k++) {
           const q = qb([x, 0], [x + 25, len / 2], [x - 5, len], k / 9);
           const side = k % 2 ? 1 : -1;

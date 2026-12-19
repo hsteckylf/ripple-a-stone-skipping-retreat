@@ -1,6 +1,6 @@
 // Service worker: keeps a full offline copy of the game.
 // Bump VERSION whenever any file changes so devices pick up the update.
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const CACHE = `ripple-${VERSION}`;
 const ASSETS = [
   './',

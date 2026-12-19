@@ -10,6 +10,7 @@ export class UI {
     this.cb = { onScene, onVolume, onOpen, onClose };
     this.skipsEl = $('skips');
     this.bestEl = $('best');
+    this.distEl = $('distance');
     this.toastEl = $('toast');
     this.settings = $('settings');
 
@@ -60,7 +61,12 @@ export class UI {
     if (n > 0) this.skipsEl.classList.add('pop');
   }
 
-  setBest(n) { this.bestEl.textContent = `Best ${n}`; }
+  setBest({ skips, distance }) { this.bestEl.textContent = `Best ${skips} · ${distance} m`; }
+
+  setDistance(m) {
+    const t = `${m} m`;
+    if (this.distEl.textContent !== t) this.distEl.textContent = t;
+  }
 
   toast(html, ms = 2600) {
     this.toastEl.innerHTML = html;
@@ -97,8 +103,7 @@ export class UI {
       b.setAttribute('aria-pressed', id === current);
       const [a, c, d, w] = s.preview;
       b.innerHTML = `<div class="swatch" style="background:linear-gradient(${a},${c} 45%,${d} 62%,${w} 63%)"></div>
-        <div><div class="name">${s.name}</div><div class="blurb">${s.blurb}</div></div>
-        <div class="best">Best ${store.best(id)}</div>`;
+        <div><div class="name">${s.name}</div><div class="blurb">${s.blurb}</div></div>`;
       b.addEventListener('click', () => {
         store.set('scene', id);
         this.cb.onScene(id);
@@ -107,7 +112,9 @@ export class UI {
       list.appendChild(b);
     }
     const throws = store.get('throws');
-    $('scoreSummary').textContent = `${throws} ${throws === 1 ? 'stone' : 'stones'} thrown on this device.`;
+    const b = store.best();
+    $('scoreSummary').textContent = `Best: ${b.skips} ${b.skips === 1 ? 'skip' : 'skips'} · ${b.distance} m (all locations). `
+      + `${throws} ${throws === 1 ? 'stone' : 'stones'} thrown on this device.`;
   }
 
   // ---------- install & offline ----------
